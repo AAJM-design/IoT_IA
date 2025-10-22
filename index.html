@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detector de Toxicidad - TensorFlow.js</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/toxicity"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f9fafb;
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+    }
+    input {
+      width: 60%;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #007bff;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+    .true {
+      background-color: #ffcdd2;
+      font-weight: bold;
+    }
+    .false {
+      background-color: #c8e6c9;
+    }
+  </style>
+</head>
+<body>
+  <h2>Detector de Toxicidad con TensorFlow.js</h2>
+
+  <div style="text-align:center;">
+    <input id="text" type="text" placeholder="Escribe un comentario..." />
+    <button onclick="analizar()">Analizar</button>
+  </div>
+
+  <table id="tabla">
+    <thead>
+      <tr>
+        <th>Comentario</th>
+        <th>Toxic</th>
+        <th>Severe Toxic</th>
+        <th>Identity Attack</th>
+        <th>Insult</th>
+        <th>Obscene</th>
+        <th>Threat</th>
+        <th>Sexual Explicit</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    let model;
+    const threshold = 0.5;
+
+    window.onload = async () => {
+      document.querySelector("button").disabled = true;
+      document.querySelector("button").textContent = "Cargando modelo...";
+      model = await toxicity.load(threshold);
+      document.querySelector("button").disabled = false;
+      document.querySelector("button").textContent = "Analizar";
+      console.log("Modelo cargado");
+    };
+
+    async function analizar() {
+      const text = document.getElementById("text").value.trim();
+      if (!text) return alert("Escribe un comentario primero.");
+
+      const predictions = await model.classify([text]);
+      agregarFila(text, predictions);
+      document.getElementById("text").value = "";
+    }
+
+    function agregarFila(comentario, predictions) {
+      const tbody = document.querySelector("#tabla tbody");
+      const fila = document.createElement("tr");
+      const celdaTexto = document.createElement("td");
+      celdaTexto.textContent = comentario;
+      fila.appendChild(celdaTexto);
+
+      const etiquetas = [
+        "toxicity",
+        "severe_toxicity",
+        "identity_attack",
+        "insult",
+        "obscene",
+        "threat",
+        "sexual_explicit"
+      ];
+
+      etiquetas.forEach(label => {
+        const p = predictions.find(x => x.label === label);
+        const match = p?.results[0]?.match;
+        const celda = document.createElement("td");
+        celda.textContent = match ? "Sí" : "No";
+        celda.className = match ? "true" : "false";
+        fila.appendChild(celda);
+      });
+
+      tbody.appendChild(fila);
+    }
+  </script>
+</body>
+</html>
